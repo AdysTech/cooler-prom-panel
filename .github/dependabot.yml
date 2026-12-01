@@ -1,0 +1,15 @@
+# Weekly dependency updates. The docker ecosystem is deliberately NOT enabled:
+# `python:3.12-slim` is a floating tag, so every rebuild already re-pulls the
+# latest base. Dependabot would only propose crossing the Python minor (3.12 ->
+# 3.13), which is a code-compatibility decision — and the Dockerfile dpkg -i's
+# trixie-pinned .debs (libusb/libudev) that must be re-pinned by hand on such a
+# jump. Bump the base image manually when that day comes.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # CVE fixes don't wait for the weekly window — checked daily.
+    security-updates:
+      interval: "daily"

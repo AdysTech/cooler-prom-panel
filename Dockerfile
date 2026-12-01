@@ -8,7 +8,8 @@ FROM python:3.12-slim
 RUN python3 -c "import urllib.request as u; u.urlretrieve('http://deb.debian.org/debian/pool/main/libu/libusb-1.0/libusb-1.0-0_1.0.28-1_amd64.deb', '/tmp/libusb.deb'); u.urlretrieve('http://deb.debian.org/debian/pool/main/s/systemd/libudev1_257.13-1~deb13u1_amd64.deb', '/tmp/libudev.deb')" \
     && dpkg -i /tmp/libudev.deb /tmp/libusb.deb \
     && rm -f /tmp/libudev.deb /tmp/libusb.deb
-RUN pip install --no-cache-dir pyusb==1.3.1 pillow pyyaml
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 WORKDIR /app
 COPY usbdpanel.py metrics.py render.py main.py /app/
 # config.yaml is bind-mounted read-only at runtime (README "Run / deploy")
