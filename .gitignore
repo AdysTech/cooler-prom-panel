@@ -1,0 +1,7 @@
+# local python
+__pycache__/
+*.pyc
+.venv/
+
+# probe render output
+*.jpg

@@ -1,0 +1,80 @@
+# cooler-prom-panel — SAMPLE config.
+#
+#   cp config.example.yaml config.yaml   # then edit config.yaml (it is gitignored)
+#
+# The code is fully generic — nothing in it knows what machine or what data you
+# show. ALL box-specific knowledge lives in THIS file: the Mimir/Prometheus
+# endpoint, the panels (each one is just a PromQL query), thresholds, and the
+# panel/grid look. config.yaml is HOT-RELOADED on save — no restart, no rebuild.
+#
+# Only `sets:` is required. Everything else has a sane default.
+
+panel:
+  variant: jpeg_854     # jpeg_854 (native 854x480) | jpeg_480 | jpeg_640 | rgb565_320
+  rotation: 0           # 0|90|180|270 — rotate the finished frame before sending
+  brightness: 0.5       # 0.1..1.0 — the panel is a fixed-backlit LCD, so dimming = scaled pixel luminance
+
+grid:
+  cols: 2               # cells across — FIXED for every set
+  rows: 3               # cells down (2x3 = 6). A set with fewer panels pads trailing cells blank,
+                        # so a set flip is a same-size in-place update, not a decode-flash.
+                        # Keep cols*rows >= the largest set's panel count.
+
+feed_s: 0.4             # continuous SEND cadence (panel stream keepalive) — lower if the logo ever returns
+refresh_s: 3            # DATA-refresh cadence — how often to query the endpoint + re-render
+hold_s: 15              # seconds per set before rolling to the next (with 1 set: no rolling)
+
+mimir:                  # any Prometheus-compatible endpoint (Prometheus, Mimir, Thanos, Cortex, …)
+  url: http://prometheus.example.com:9090   # <-- YOUR endpoint
+  orgid: my-org                    # <-- sent as X-Scope-OrgID (ignore if your TSDB has no multi-tenancy)
+  # basic_auth: {username: x, password: y}   # optional — only if the endpoint requires it
+  # env overrides for testing: COOLER_PROM_METRICS_URL, COOLER_PROM_METRICS_ORGID
+
+history:                # Grafana-singlestat style (optional — omit this block for pure instant numbers)
+  span: 1h              # default lookback window; a panel's query becomes a TIME SERIES over this
+  agg: last             # which point is the big number: last | first | min | max | avg
+  sparkline: true       # draw the series as a dim filled background behind the number
+  # per-panel overrides on any panel:   span: 10m   agg: max   sparkline: false
+
+# fmt: raw (int) | dec1 (1 dp) | pct (0..1 -> %) | gib | gib0
+# total: optional second (instant) query -> bar = value/total, foot = "OF <total><unit>"
+# warn/crit: compared against (value/total*100) when total is set, else against the displayed value
+sets:
+  - name: GPU
+    panels:
+      - label: GPU0 TEMP
+        query: 'nvidia_smi_temperature_gpu{uuid="YOUR-GPU-UUID-0"}'   # <-- any PromQL, any metric
+        fmt: raw
+        unit: "°C"
+        warn: 70
+        crit: 85
+      - label: GPU0 VRAM
+        query: 'nvidia_smi_memory_used_bytes{uuid="YOUR-GPU-UUID-0"}'
+        total: 'nvidia_smi_memory_total_bytes{uuid="YOUR-GPU-UUID-0"}'
+        fmt: gib
+        unit: GiB
+        warn: 90
+        crit: 97
+  - name: HOST
+    panels:
+      - label: CPU
+        query: '1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))'
+        fmt: pct
+        unit: "%"
+        warn: 80
+        crit: 95
+      - label: MEM
+        query: 'node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes'
+        total: 'node_memory_MemTotal_bytes'
+        fmt: gib
+        unit: GiB
+        warn: 85
+        crit: 95
+
+theme:
+  bg: "12161b"
+  fg: "e8f0f5"
+  dim: "6e7a85"
+  ok: "3ddc84"
+  warn: "ffb020"
+  crit: "ff4d4f"
