@@ -35,6 +35,7 @@ bolted to; the numbers on it have no necessary relationship to the cooler's own 
 
 So in principle the panel is just "a dumb 854×480 monitor for a PromQL dashboard." Showing GPU stats
 is a *choice* in `config.yaml`, not a property of the code.
+<img width="1210" height="911" alt="image" src="https://github.com/user-attachments/assets/406226f9-79ef-46df-9fca-9a1c44d8b4f2" />
 
 ## How it works
 
